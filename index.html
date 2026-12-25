@@ -1116,12 +1116,17 @@
       ov.addEventListener("click", e => { if (e.target === ov) ov.classList.remove("open"); });
     });
 
-    loadLocal();
+loadLocal();
     populateLoginProfiles();
+    cloudInitialized = true;
+    initCloud();
     try {
       const saved = JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null");
       if (saved && saved.role) {
-        unlockWithSession(saved);
+        currentSession = saved;
+        document.getElementById("pinLock").classList.add("hidden");
+        applyRoleUI();
+        renderAll();
       }
     } catch (e) {}
   </script>
