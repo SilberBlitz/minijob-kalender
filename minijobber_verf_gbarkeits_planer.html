@@ -1,0 +1,1406 @@
+<!DOCTYPE html>
+<html lang="de" class="h-full">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="SchichtPlan" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>SchichtPlan – Minijobber Verfügbarkeit</title>
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    /* Feine Scrollbars für die Matrix-Tabelle */
+    .matrix-scroll::-webkit-scrollbar {
+      height: 6px;
+      width: 6px;
+    }
+    .matrix-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .matrix-scroll::-webkit-scrollbar-thumb {
+      background-color: rgba(148, 163, 184, 0.45);
+      border-radius: 9999px;
+    }
+    /* Versteckt horizontale Scrollbar bei kleinen Tab-Leisten */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(20px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .sheet-anim {
+      animation: slideUp 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+  </style>
+</head>
+<body class="min-h-full bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 pb-24 md:pb-10">
+
+  <!-- ========================================== -->
+  <!-- OBERER APP-HEADER                          -->
+  <!-- ========================================== -->
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <!-- Logo & Titel -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-slate-900 dark:bg-blue-600 text-white flex items-center justify-center shadow-sm shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <rect x="3" y="4" width="18" height="18" rx="3" ry="3"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+            <path d="M9 15l2 2 4-4"></path>
+          </svg>
+        </div>
+        <div class="truncate">
+          <h1 class="text-base font-extrabold leading-tight tracking-tight truncate">SchichtPlan</h1>
+          <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">Minijobber-Verfügbarkeit</p>
+        </div>
+      </div>
+
+      <!-- Aktionen rechts -->
+      <div class="flex items-center gap-2">
+        <!-- Team-Verwaltung Button -->
+        <button id="openTeamBtn" type="button" aria-label="Team verwalten" title="Team & Farben verwalten"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition active:scale-95">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87m9-4a4 4 0 11-8 0 4 4 0 018 0zm6 3a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+          <span class="hidden sm:inline">Team</span>
+        </button>
+
+        <!-- Dark/Light Mode Toggle -->
+        <button id="themeToggleBtn" type="button" aria-label="Design wechseln"
+          class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition active:scale-95">
+          <svg class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
+          </svg>
+          <svg class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="4" />
+            <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Tab-Umschalter oben (Desktop & Mobil kompakt) -->
+    <div class="border-t border-slate-200/70 dark:border-slate-800/70">
+      <div class="max-w-6xl mx-auto px-3 sm:px-4 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+        <button data-tab="overview" class="tab-btn flex-1 sm:flex-none px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 whitespace-nowrap active:scale-95">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+          Gesamtübersicht
+        </button>
+        <button data-tab="employee" class="tab-btn flex-1 sm:flex-none px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 whitespace-nowrap active:scale-95">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+          </svg>
+          Mitarbeiter
+        </button>
+        <button data-tab="matrix" class="tab-btn flex-1 sm:flex-none px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 whitespace-nowrap active:scale-95">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18M9 4v16M15 4v16M4 4h16a1 1 0 011 1v14a1 1 0 01-1 1H4a1 1 0 01-1-1V5a1 1 0 011-1z" />
+          </svg>
+          Matrix
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================== -->
+  <!-- HAUPTINHALT                                -->
+  <!-- ========================================== -->
+  <main class="max-w-6xl mx-auto px-3 sm:px-4 pt-4 space-y-4">
+
+    <!-- Monats-Navigation -->
+    <section class="bg-white dark:bg-slate-900 rounded-2xl p-3 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center justify-between gap-2">
+      <button id="prevMonthBtn" type="button" aria-label="Vorheriger Monat"
+        class="px-3 sm:px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-semibold text-sm flex items-center gap-1 transition active:scale-95">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" /></svg>
+        <span class="hidden sm:inline">Zurück</span>
+      </button>
+
+      <div class="text-center">
+        <h2 id="currentMonthLabel" class="text-base sm:text-lg font-extrabold tracking-tight capitalize">Dezember 2026</h2>
+        <button id="todayBtn" type="button" class="text-[11px] font-semibold text-blue-600 dark:text-blue-400 hover:underline">
+          Zu heute springen
+        </button>
+      </div>
+
+      <button id="nextMonthBtn" type="button" aria-label="Nächster Monat"
+        class="px-3 sm:px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-semibold text-sm flex items-center gap-1 transition active:scale-95">
+        <span class="hidden sm:inline">Weiter</span>
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
+      </button>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- ANSICHT 1: GESAMTÜBERSICHT (TEAM-KALENDER) -->
+    <!-- ========================================== -->
+    <section id="overviewView" class="space-y-3">
+      <!-- Farb-Legende aller Mitarbeiter -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-3 sm:p-4 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div id="overviewLegend" class="flex flex-wrap items-center gap-2"></div>
+        <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400 shrink-0">
+          Tippe auf einen Tag für alle Details &amp; Bearbeitung.
+        </p>
+      </div>
+
+      <!-- Klassischer Monatskalender (Mo–So) -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-2 sm:p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
+        <div class="grid grid-cols-7 gap-1 sm:gap-2 mb-2 text-center">
+          <div class="text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 py-1">Mo</div>
+          <div class="text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 py-1">Di</div>
+          <div class="text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 py-1">Mi</div>
+          <div class="text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 py-1">Do</div>
+          <div class="text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 py-1">Fr</div>
+          <div class="text-[11px] font-bold uppercase text-blue-600 dark:text-blue-400 py-1">Sa</div>
+          <div class="text-[11px] font-bold uppercase text-rose-500 dark:text-rose-400 py-1">So</div>
+        </div>
+        <div id="overviewCalendarGrid" class="grid grid-cols-7 gap-1 sm:gap-2"></div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- ANSICHT 2: EINZELNER MITARBEITER           -->
+    <!-- ========================================== -->
+    <section id="employeeView" class="hidden space-y-4">
+      <!-- Mitarbeiter-Auswahl + Stunden-Statistik -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex-1">
+            <label for="employeeSelect" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+              Mitarbeiter auswählen
+            </label>
+            <div class="flex items-center gap-2">
+              <div id="selectedEmpColorDot" class="w-4 h-4 rounded-full shrink-0 ring-2 ring-slate-200 dark:ring-slate-700"></div>
+              <select id="employeeSelect"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-bold text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+              </select>
+              <button id="quickAddEmpBtn" type="button"
+                class="px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-blue-600 dark:hover:bg-blue-500 text-white font-semibold text-sm shrink-0 transition active:scale-95">
+                + Neu
+              </button>
+            </div>
+          </div>
+
+          <div id="employeeStats" class="flex items-center gap-2 flex-wrap sm:pt-5"></div>
+        </div>
+      </div>
+
+      <!-- Mitarbeiter-Monatskalender -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-2.5 sm:p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
+        <div class="grid grid-cols-7 gap-1.5 sm:gap-2 mb-2 text-center">
+          <div class="text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 py-1">Mo</div>
+          <div class="text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 py-1">Di</div>
+          <div class="text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 py-1">Mi</div>
+          <div class="text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 py-1">Do</div>
+          <div class="text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 py-1">Fr</div>
+          <div class="text-[11px] font-bold uppercase text-blue-600 dark:text-blue-400 py-1">Sa</div>
+          <div class="text-[11px] font-bold uppercase text-rose-500 dark:text-rose-400 py-1">So</div>
+        </div>
+        <div id="employeeCalendarGrid" class="grid grid-cols-7 gap-1.5 sm:gap-2"></div>
+      </div>
+
+      <!-- Status-Legende -->
+      <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 text-[11px] font-semibold px-1">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Verfügbar
+        </span>
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200">
+          <span class="w-2 h-2 rounded-full bg-amber-500"></span> Eingeschränkt
+        </span>
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-100 text-rose-800 dark:bg-rose-900/50 dark:text-rose-200">
+          <span class="w-2 h-2 rounded-full bg-rose-500"></span> Keine Zeit
+        </span>
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+          <span class="w-2 h-2 rounded-full bg-slate-400"></span> Offen
+        </span>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- ANSICHT 3: MATRIX (TABELLE & EXPORT)       -->
+    <!-- ========================================== -->
+    <section id="matrixView" class="hidden space-y-4">
+      <!-- Export-Leiste -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h3 class="text-sm font-bold">Monats-Matrix</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Tippe auf eine Zelle zum Bearbeiten oder exportiere den Plan.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button id="copySummaryBtn" type="button"
+            class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-sm font-semibold transition active:scale-95">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" />
+            </svg>
+            Text kopieren
+          </button>
+          <button id="exportCsvBtn" type="button"
+            class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-sm font-semibold transition active:scale-95">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
+            </svg>
+            CSV-Export
+          </button>
+        </div>
+      </div>
+
+      <!-- Tabellen-Container -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto matrix-scroll max-h-[68vh]">
+          <table id="adminMatrix" class="w-full border-collapse text-xs"></table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Untere Tab-Navigation für iPhones / schmale Smartphones -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-2 py-1.5 flex items-center gap-1">
+    <button data-tab="overview" class="tab-btn flex-1 py-2 px-1 rounded-xl text-[11px] font-bold flex flex-col items-center gap-1 transition active:scale-95">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+      </svg>
+      Übersicht
+    </button>
+    <button data-tab="employee" class="tab-btn flex-1 py-2 px-1 rounded-xl text-[11px] font-bold flex flex-col items-center gap-1 transition active:scale-95">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+      </svg>
+      Mitarbeiter
+    </button>
+    <button data-tab="matrix" class="tab-btn flex-1 py-2 px-1 rounded-xl text-[11px] font-bold flex flex-col items-center gap-1 transition active:scale-95">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18M9 4v16M15 4v16M4 4h16a1 1 0 011 1v14a1 1 0 01-1 1H4a1 1 0 01-1-1V5a1 1 0 011-1z" />
+      </svg>
+      Matrix
+    </button>
+  </nav>
+
+  <!-- ========================================== -->
+  <!-- MODAL 1: TAGES-DETAIL (GESAMTÜBERSICHT)    -->
+  <!-- ========================================== -->
+  <div id="overviewDayModal" class="hidden fixed inset-0 z-40 flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-sm p-0 sm:p-4">
+    <div class="sheet-anim w-full sm:max-w-lg bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden max-h-[88vh] flex flex-col">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
+        <div>
+          <h3 id="overviewModalDateTitle" class="text-base font-extrabold">Freitag, 25.12.2026</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Alle Mitarbeiter sortiert nach Uhrzeit</p>
+        </div>
+        <button id="closeOverviewDayModalBtn" type="button" aria-label="Schließen"
+          class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <div id="overviewModalList" class="p-4 space-y-2 overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- MODAL 2: TAG & ZEITEN BEARBEITEN           -->
+  <!-- ========================================== -->
+  <div id="dayModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-sm p-0 sm:p-4">
+    <div class="sheet-anim w-full sm:max-w-lg bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span id="modalEmpDot" class="w-3.5 h-3.5 rounded-full shrink-0"></span>
+          <div class="truncate">
+            <h3 id="modalDateTitle" class="text-base font-extrabold tracking-tight truncate">Freitag, 25.12.2026</h3>
+            <p id="modalEmployeeName" class="text-xs font-semibold text-slate-500 dark:text-slate-400 truncate">Max Mustermann</p>
+          </div>
+        </div>
+        <button id="closeDayModalBtn" type="button" aria-label="Schließen"
+          class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4 overflow-y-auto">
+        <!-- Status-Auswahl -->
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
+            Status
+          </label>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <button type="button" data-status="free" class="status-opt-btn py-2.5 px-2 rounded-xl text-xs font-bold border-2 transition active:scale-95">Verfügbar</button>
+            <button type="button" data-status="maybe" class="status-opt-btn py-2.5 px-2 rounded-xl text-xs font-bold border-2 transition active:scale-95">Eingeschränkt</button>
+            <button type="button" data-status="busy" class="status-opt-btn py-2.5 px-2 rounded-xl text-xs font-bold border-2 transition active:scale-95">Keine Zeit</button>
+            <button type="button" data-status="unknown" class="status-opt-btn py-2.5 px-2 rounded-xl text-xs font-bold border-2 transition active:scale-95">Offen</button>
+          </div>
+        </div>
+
+        <!-- Uhrzeiten (Von – Bis) -->
+        <div id="modalTimeSection" class="space-y-3 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Uhrzeiten (Von – Bis)</span>
+            <span id="modalDurationBadge" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 dark:bg-blue-900/60 dark:text-blue-200">0,0 Std.</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="modalStartTime" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Von</label>
+              <input id="modalStartTime" type="time"
+                class="w-full px-3 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 font-bold text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div>
+              <label for="modalEndTime" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Bis</label>
+              <input id="modalEndTime" type="time"
+                class="w-full px-3 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 font-bold text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+          </div>
+
+          <!-- Schnell-Presets -->
+          <div>
+            <span class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1.5">Schnell-Presets</span>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button type="button" data-start="08:00" data-end="17:00" class="preset-btn px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-blue-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold transition active:scale-95">
+                Ganztägig <span class="text-slate-500 dark:text-slate-400 block">08:00–17:00</span>
+              </button>
+              <button type="button" data-start="08:00" data-end="12:00" class="preset-btn px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-blue-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold transition active:scale-95">
+                Vormittag <span class="text-slate-500 dark:text-slate-400 block">08:00–12:00</span>
+              </button>
+              <button type="button" data-start="13:00" data-end="17:00" class="preset-btn px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-blue-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold transition active:scale-95">
+                Nachmittag <span class="text-slate-500 dark:text-slate-400 block">13:00–17:00</span>
+              </button>
+              <button type="button" data-start="17:00" data-end="22:00" class="preset-btn px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-blue-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold transition active:scale-95">
+                Abend <span class="text-slate-500 dark:text-slate-400 block">17:00–22:00</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Notizfeld -->
+        <div>
+          <label for="modalNoteInput" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+            Notiz (optional)
+          </label>
+          <input id="modalNoteInput" type="text" placeholder="z. B. Nur nach Rücksprache, Klausur..."
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+
+        <!-- Übernahme-Buttons -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+          <button id="copyNextDayBtn" type="button"
+            class="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition active:scale-95">
+            Auf nächsten Tag kopieren
+          </button>
+          <button id="copyWeekdayBtn" type="button"
+            class="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition active:scale-95">
+            Für alle gleichen Wochentage
+          </button>
+        </div>
+      </div>
+
+      <!-- Fußbereich -->
+      <div class="px-5 py-3.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/90 flex items-center gap-2 shrink-0">
+        <button id="deleteDayEntryBtn" type="button"
+          class="px-3.5 py-3 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 dark:hover:bg-rose-900/50 text-rose-600 dark:text-rose-400 text-sm font-semibold transition active:scale-95">
+          Leeren
+        </button>
+        <button id="saveDayEntryBtn" type="button"
+          class="flex-1 px-4 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-sm font-bold transition active:scale-95">
+          Speichern
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- MODAL 3: TEAM- & FARBVERWALTUNG            -->
+  <!-- ========================================== -->
+  <div id="teamModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-sm p-0 sm:p-4">
+    <div class="sheet-anim w-full sm:max-w-md bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
+        <div>
+          <h3 class="text-base font-extrabold">Team &amp; Farben verwalten</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Jeder Mitarbeiter bekommt eine eigene Farbe</p>
+        </div>
+        <button id="closeTeamBtn" type="button" aria-label="Schließen"
+          class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4 overflow-y-auto">
+        <!-- Neuen Mitarbeiter anlegen -->
+        <form id="addEmployeeForm" class="space-y-2.5">
+          <div class="flex gap-2">
+            <input id="newEmployeeInput" type="text" placeholder="Vor- und Nachname..." required
+              class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <button type="submit"
+              class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-sm font-bold shrink-0 transition active:scale-95">
+              + Anlegen
+            </button>
+          </div>
+          <!-- Farbpalette für neuen Mitarbeiter -->
+          <div class="flex items-center gap-1.5 flex-wrap" id="newEmpColorPicker"></div>
+        </form>
+
+        <!-- Liste der bestehenden Mitarbeiter mit Farb-Wechsler -->
+        <ul id="employeeList" class="space-y-2.5"></ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast-Benachrichtigung -->
+  <div id="toast" class="pointer-events-none fixed top-20 left-1/2 -translate-x-1/2 z-[60] opacity-0 -translate-y-2 transition-all duration-200">
+    <div id="toastInner" class="px-4 py-2.5 rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold shadow-xl"></div>
+  </div>
+
+  <script>
+    /**
+     * SchichtPlan – Minijobber Verfügbarkeits-Planer
+     * Eigenständige Web-App mit localStorage-Speicherung.
+     */
+
+    const STORAGE_KEY = 'schichtplan_v2';
+
+    // Kuratierte Farbpalette mit gutem Kontrast für weiße Schrift
+    const COLOR_PALETTE = [
+      { id: 'blue',    name: 'Blau',    hex: '#2563eb' },
+      { id: 'emerald', name: 'Grün',    hex: '#059669' },
+      { id: 'violet',  name: 'Violett', hex: '#7c3aed' },
+      { id: 'amber',   name: 'Amber',   hex: '#d97706' },
+      { id: 'rose',    name: 'Pink',    hex: '#e11d48' },
+      { id: 'cyan',    name: 'Cyan',    hex: '#0891b2' },
+      { id: 'indigo',  name: 'Indigo',  hex: '#4f46e5' },
+      { id: 'teal',    name: 'Türkis',  hex: '#0d9488' },
+      { id: 'orange',  name: 'Orange',  hex: '#ea580c' },
+      { id: 'slate',   name: 'Grau',    hex: '#475569' }
+    ];
+
+    const STATE_META = {
+      unknown: {
+        label: 'Offen',
+        cellClass: 'bg-slate-50 dark:bg-slate-800/70 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300',
+        matrixClass: 'bg-slate-100 dark:bg-slate-800 text-slate-400',
+      },
+      free: {
+        label: 'Verfügbar',
+        cellClass: 'bg-emerald-100 dark:bg-emerald-900/50 border-emerald-400 dark:border-emerald-600 text-emerald-950 dark:text-emerald-100',
+        matrixClass: 'bg-emerald-500 text-white',
+      },
+      maybe: {
+        label: 'Eingeschränkt',
+        cellClass: 'bg-amber-100 dark:bg-amber-900/50 border-amber-400 dark:border-amber-500 text-amber-950 dark:text-amber-100',
+        matrixClass: 'bg-amber-400 text-amber-950',
+      },
+      busy: {
+        label: 'Keine Zeit',
+        cellClass: 'bg-rose-100 dark:bg-rose-900/50 border-rose-400 dark:border-rose-600 text-rose-950 dark:text-rose-100',
+        matrixClass: 'bg-rose-500 text-white',
+      }
+    };
+
+    const MONTH_NAMES = [
+      'Januar', 'Februar', 'März', 'April', 'Mai', 'Juni',
+      'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'
+    ];
+    const WEEKDAY_SHORT = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+
+    // Beispieldaten für den aktuellen Monat
+    function getDefaultData() {
+      const today = new Date();
+      const y = today.getFullYear();
+      const m = today.getMonth();
+      const pad = (n) => String(n).padStart(2, '0');
+      const dStr = (day) => `${y}-${pad(m + 1)}-${pad(day)}`;
+
+      return {
+        employees: [
+          { id: 'emp_1', name: 'Max Mustermann', color: '#2563eb' },
+          { id: 'emp_2', name: 'Lisa Weber',     color: '#059669' },
+          { id: 'emp_3', name: 'Tim Schneider',  color: '#7c3aed' },
+          { id: 'emp_4', name: 'Anna Klein',     color: '#e11d48' }
+        ],
+        entries: {
+          emp_1: {
+            [dStr(2)]:  { status: 'free',  start: '08:00', end: '16:00', note: '' },
+            [dStr(5)]:  { status: 'maybe', start: '14:00', end: '18:00', note: 'ab 14 Uhr' },
+            [dStr(12)]: { status: 'free',  start: '08:00', end: '17:00', note: '' },
+            [dStr(19)]: { status: 'busy',  start: '',      end: '',      note: 'Uni-Klausur' },
+            [dStr(26)]: { status: 'free',  start: '09:00', end: '15:00', note: '' }
+          },
+          emp_2: {
+            [dStr(2)]:  { status: 'free',  start: '13:00', end: '17:00', note: 'Nachmittag' },
+            [dStr(5)]:  { status: 'free',  start: '08:00', end: '14:00', note: '' },
+            [dStr(12)]: { status: 'maybe', start: '08:00', end: '12:00', note: 'nur vormittags' },
+            [dStr(26)]: { status: 'free',  start: '08:00', end: '17:00', note: '' }
+          },
+          emp_3: {
+            [dStr(5)]:  { status: 'busy',  start: '',      end: '',      note: '' },
+            [dStr(8)]:  { status: 'free',  start: '17:00', end: '22:00', note: 'Abendschicht' },
+            [dStr(12)]: { status: 'free',  start: '17:00', end: '21:00', note: '' },
+            [dStr(26)]: { status: 'maybe', start: '14:00', end: '19:00', note: 'nach Absprache' }
+          },
+          emp_4: {
+            [dStr(8)]:  { status: 'free',  start: '08:00', end: '12:00', note: '' },
+            [dStr(15)]: { status: 'free',  start: '08:00', end: '17:00', note: 'ganztags' },
+            [dStr(26)]: { status: 'free',  start: '17:00', end: '22:00', note: 'Spätschicht' }
+          }
+        },
+        selectedEmployeeId: 'emp_1',
+        darkMode: false
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return getDefaultData();
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed.employees) || parsed.employees.length === 0) {
+          return getDefaultData();
+        }
+        // Fallback-Farben sicherstellen
+        parsed.employees.forEach((emp, i) => {
+          if (!emp.color) emp.color = COLOR_PALETTE[i % COLOR_PALETTE.length].hex;
+        });
+        return parsed;
+      } catch (e) {
+        return getDefaultData();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+      } catch (e) {
+        showToast('Speichern fehlgeschlagen');
+      }
+    }
+
+    // Zustandsvariablen
+    let appData = loadState();
+    let currentTab = 'overview'; // Standard: Gesamtübersicht
+    const now = new Date();
+    let viewYear = now.getFullYear();
+    let viewMonth = now.getMonth();
+    let newEmpSelectedColor = COLOR_PALETTE[4].hex;
+
+    // Bearbeitungs-Modal Zustand
+    let modalEmpId = null;
+    let modalDateKey = null;
+    let modalSelectedStatus = 'free';
+    let openOverviewDateKey = null;
+
+    // Hilfsfunktionen
+    function formatDateKey(y, m, d) {
+      return `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    }
+
+    function getDaysInMonth(y, m) {
+      return new Date(y, m + 1, 0).getDate();
+    }
+
+    function getShortName(fullName) {
+      const parts = fullName.trim().split(/\s+/);
+      if (parts.length === 1) return parts[0].slice(0, 8);
+      return `${parts[0]} ${parts[1][0]}.`;
+    }
+
+    function getEntry(empId, dateKey) {
+      const raw = appData.entries?.[empId]?.[dateKey];
+      if (!raw) return { status: 'unknown', start: '', end: '', note: '' };
+      return {
+        status: raw.status || 'unknown',
+        start: raw.start || '',
+        end: raw.end || '',
+        note: raw.note || ''
+      };
+    }
+
+    function setEntry(empId, dateKey, entry) {
+      if (!appData.entries[empId]) appData.entries[empId] = {};
+      const status = entry.status || 'unknown';
+      const note = (entry.note || '').trim();
+      const showTime = status === 'free' || status === 'maybe';
+      const start = showTime ? (entry.start || '') : '';
+      const end = showTime ? (entry.end || '') : '';
+
+      if (status === 'unknown' && !note) {
+        delete appData.entries[empId][dateKey];
+      } else {
+        appData.entries[empId][dateKey] = { status, start, end, note };
+      }
+      saveState();
+    }
+
+    function calcHours(start, end) {
+      if (!start || !end) return 0;
+      const [sh, sm] = start.split(':').map(Number);
+      const [eh, em] = end.split(':').map(Number);
+      if (isNaN(sh) || isNaN(sm) || isNaN(eh) || isNaN(em)) return 0;
+      const diff = (eh * 60 + em) - (sh * 60 + sm);
+      return diff > 0 ? diff / 60 : 0;
+    }
+
+    function formatHours(h) {
+      return h.toFixed(1).replace('.', ',');
+    }
+
+    function formatTimeRange(start, end, compact = false) {
+      if (!start && !end) return '';
+      if (compact) {
+        const s = start ? start.replace(':00', '') : '?';
+        const e = end ? end.replace(':00', '') : '?';
+        return `${s}–${e}`;
+      }
+      return `${start || '?'}–${end || '?'}`;
+    }
+
+    function formatDisplayDate(dateKey) {
+      const [y, m, d] = dateKey.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      return `${WEEKDAY_SHORT[dt.getDay()]}, ${String(d).padStart(2, '0')}.${String(m).padStart(2, '0')}.${y}`;
+    }
+
+    function getNextFreeColor() {
+      const used = new Set(appData.employees.map(e => e.color));
+      const free = COLOR_PALETTE.find(c => !used.has(c.hex));
+      return free ? free.hex : COLOR_PALETTE[appData.employees.length % COLOR_PALETTE.length].hex;
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastInner').textContent = msg;
+      toast.classList.remove('opacity-0', '-translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', '-translate-y-2');
+      }, 2200);
+    }
+
+    function applyTheme() {
+      document.documentElement.classList.toggle('dark', !!appData.darkMode);
+    }
+
+    function setTab(tab) {
+      currentTab = tab;
+      document.getElementById('overviewView').classList.toggle('hidden', tab !== 'overview');
+      document.getElementById('employeeView').classList.toggle('hidden', tab !== 'employee');
+      document.getElementById('matrixView').classList.toggle('hidden', tab !== 'matrix');
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        if (active) {
+          btn.classList.add('bg-slate-900', 'text-white', 'dark:bg-blue-600');
+          btn.classList.remove('text-slate-600', 'dark:text-slate-400', 'hover:bg-slate-100', 'dark:hover:bg-slate-800');
+        } else {
+          btn.classList.remove('bg-slate-900', 'text-white', 'dark:bg-blue-600');
+          btn.classList.add('text-slate-600', 'dark:text-slate-400', 'hover:bg-slate-100', 'dark:hover:bg-slate-800');
+        }
+      });
+
+      renderAll();
+    }
+
+    // ==========================================
+    // ANSICHT 1: GESAMTÜBERSICHT RENDERN
+    // ==========================================
+    function renderOverview() {
+      // Legende oben
+      const legend = document.getElementById('overviewLegend');
+      legend.innerHTML = appData.employees.map(emp => `
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold text-white shadow-sm" style="background-color: ${emp.color}">
+          ${emp.name}
+        </span>
+      `).join('');
+
+      const grid = document.getElementById('overviewCalendarGrid');
+      grid.innerHTML = '';
+
+      const daysInMonth = getDaysInMonth(viewYear, viewMonth);
+      const firstDayJs = new Date(viewYear, viewMonth, 1).getDay();
+      const startOffset = (firstDayJs + 6) % 7;
+      const todayKey = formatDateKey(now.getFullYear(), now.getMonth(), now.getDate());
+
+      for (let i = 0; i < startOffset; i++) {
+        const empty = document.createElement('div');
+        empty.className = 'min-h-[82px] sm:min-h-[104px] rounded-xl bg-transparent';
+        grid.appendChild(empty);
+      }
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dateKey = formatDateKey(viewYear, viewMonth, d);
+        const isToday = dateKey === todayKey;
+
+        // Alle verfügbaren bzw. eingeschränkten Mitarbeiter für diesen Tag sammeln & nach Startzeit sortieren
+        const available = [];
+        appData.employees.forEach(emp => {
+          const entry = getEntry(emp.id, dateKey);
+          if (entry.status === 'free' || entry.status === 'maybe') {
+            available.push({ emp, entry });
+          }
+        });
+        available.sort((a, b) => (a.entry.start || '99:99').localeCompare(b.entry.start || '99:99'));
+
+        const cell = document.createElement('button');
+        cell.type = 'button';
+        cell.className = `min-h-[82px] sm:min-h-[104px] rounded-xl border p-1 sm:p-1.5 flex flex-col items-stretch text-left transition active:scale-[0.98] hover:border-blue-400 dark:hover:border-blue-500 ${
+          isToday
+            ? 'bg-blue-50/70 dark:bg-blue-950/30 border-blue-500 ring-1 ring-blue-500'
+            : 'bg-slate-50/70 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700/80'
+        }`;
+
+        const maxVisible = 3;
+        const visibleItems = available.slice(0, maxVisible);
+        const moreCount = available.length - maxVisible;
+
+        const badgesHtml = visibleItems.map(({ emp, entry }) => {
+          const timeCompact = formatTimeRange(entry.start, entry.end, true);
+          const maybeStyle = entry.status === 'maybe' ? 'border-style: dashed; opacity: 0.88;' : '';
+          return `
+            <div class="w-full rounded-md px-1 py-0.5 text-[9px] sm:text-[10px] font-bold text-white leading-tight truncate flex items-center justify-between gap-1 border border-white/25"
+                 style="background-color: ${emp.color}; ${maybeStyle}">
+              <span class="truncate">${getShortName(emp.name)}</span>
+              ${timeCompact ? `<span class="hidden sm:inline shrink-0 opacity-95 font-semibold">${timeCompact}</span>` : ''}
+            </div>
+          `;
+        }).join('');
+
+        cell.innerHTML = `
+          <div class="flex items-center justify-between mb-1 px-0.5">
+            <span class="text-xs sm:text-sm font-extrabold ${isToday ? 'text-blue-600 dark:text-blue-400' : 'text-slate-700 dark:text-slate-200'}">${d}</span>
+            ${available.length ? `<span class="text-[9px] font-bold px-1 rounded bg-slate-200/80 dark:bg-slate-700 text-slate-600 dark:text-slate-300">${available.length}</span>` : ''}
+          </div>
+          <div class="space-y-0.5 sm:space-y-1 flex-1 overflow-hidden">
+            ${badgesHtml}
+            ${moreCount > 0 ? `<div class="text-[9px] font-bold text-slate-500 dark:text-slate-400 px-0.5">+${moreCount} weitere</div>` : ''}
+          </div>
+        `;
+
+        cell.addEventListener('click', () => openOverviewDayModal(dateKey));
+        grid.appendChild(cell);
+      }
+    }
+
+    // Tages-Detail Bottom-Sheet für Gesamtübersicht
+    function openOverviewDayModal(dateKey) {
+      openOverviewDateKey = dateKey;
+      document.getElementById('overviewModalDateTitle').textContent = formatDisplayDate(dateKey);
+
+      const list = document.getElementById('overviewModalList');
+      list.innerHTML = '';
+
+      // Sortierung: erst Verfügbar/Eingeschränkt nach Startzeit, dann Keine Zeit, dann Offen
+      const rank = { free: 1, maybe: 2, busy: 3, unknown: 4 };
+      const rows = appData.employees.map(emp => ({ emp, entry: getEntry(emp.id, dateKey) }));
+      rows.sort((a, b) => {
+        if (rank[a.entry.status] !== rank[b.entry.status]) {
+          return rank[a.entry.status] - rank[b.entry.status];
+        }
+        return (a.entry.start || '99:99').localeCompare(b.entry.start || '99:99');
+      });
+
+      rows.forEach(({ emp, entry }) => {
+        const meta = STATE_META[entry.status];
+        const showTime = entry.status === 'free' || entry.status === 'maybe';
+        const timeRange = showTime ? formatTimeRange(entry.start, entry.end, false) : '';
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'w-full flex items-center justify-between gap-3 p-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 hover:bg-slate-100 dark:hover:bg-slate-800 text-left transition active:scale-[0.99]';
+        btn.innerHTML = `
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="w-3.5 h-10 rounded-full shrink-0" style="background-color: ${emp.color}"></span>
+            <div class="min-w-0">
+              <div class="text-sm font-bold truncate">${emp.name}</div>
+              <div class="text-xs text-slate-500 dark:text-slate-400 truncate">
+                ${meta.label}${entry.note ? ' · ' + entry.note : ''}
+              </div>
+            </div>
+          </div>
+          <div class="text-right shrink-0">
+            ${timeRange
+              ? `<span class="inline-block px-2.5 py-1 rounded-xl text-xs font-extrabold text-white" style="background-color: ${emp.color}">${timeRange}</span>`
+              : `<span class="text-xs font-semibold text-slate-400">${meta.label}</span>`
+            }
+          </div>
+        `;
+        btn.addEventListener('click', () => openDayModal(emp.id, dateKey));
+        list.appendChild(btn);
+      });
+
+      document.getElementById('overviewDayModal').classList.remove('hidden');
+    }
+
+    // ==========================================
+    // ANSICHT 2: EINZELNER MITARBEITER RENDERN
+    // ==========================================
+    function renderEmployeeView() {
+      const empId = appData.selectedEmployeeId;
+      const emp = appData.employees.find(e => e.id === empId);
+      const colorDot = document.getElementById('selectedEmpColorDot');
+      if (emp) colorDot.style.backgroundColor = emp.color;
+
+      const grid = document.getElementById('employeeCalendarGrid');
+      grid.innerHTML = '';
+
+      const daysInMonth = getDaysInMonth(viewYear, viewMonth);
+      const firstDayJs = new Date(viewYear, viewMonth, 1).getDay();
+      const startOffset = (firstDayJs + 6) % 7;
+      const todayKey = formatDateKey(now.getFullYear(), now.getMonth(), now.getDate());
+
+      let countFree = 0, countMaybe = 0, totalHours = 0;
+
+      for (let i = 0; i < startOffset; i++) {
+        const empty = document.createElement('div');
+        empty.className = 'h-16 sm:h-20 rounded-xl';
+        grid.appendChild(empty);
+      }
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dateKey = formatDateKey(viewYear, viewMonth, d);
+        const entry = getEntry(empId, dateKey);
+        const meta = STATE_META[entry.status];
+        const isToday = dateKey === todayKey;
+
+        if (entry.status === 'free') {
+          countFree++;
+          totalHours += calcHours(entry.start, entry.end);
+        } else if (entry.status === 'maybe') {
+          countMaybe++;
+          totalHours += calcHours(entry.start, entry.end);
+        }
+
+        const compactTime = (entry.status === 'free' || entry.status === 'maybe')
+          ? formatTimeRange(entry.start, entry.end, true)
+          : '';
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `relative h-16 sm:h-20 rounded-xl border-2 flex flex-col items-center justify-center p-1 transition active:scale-95 ${meta.cellClass} ${
+          isToday ? 'ring-2 ring-blue-500 ring-offset-1 dark:ring-offset-slate-900' : ''
+        }`;
+
+        btn.innerHTML = `
+          <span class="text-sm sm:text-base font-extrabold leading-none">${d}</span>
+          ${compactTime
+            ? `<span class="text-[9px] sm:text-[10px] mt-1 font-extrabold tracking-tight leading-none whitespace-nowrap">${compactTime}</span>`
+            : `<span class="text-[9px] sm:text-[10px] mt-1 font-bold opacity-75 leading-none">${entry.status === 'unknown' ? '' : meta.label.slice(0, 5)}</span>`
+          }
+          ${entry.note ? '<span class="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-slate-900 dark:bg-white"></span>' : ''}
+        `;
+
+        btn.addEventListener('click', () => openDayModal(empId, dateKey));
+        grid.appendChild(btn);
+      }
+
+      document.getElementById('employeeStats').innerHTML = `
+        <span class="px-2.5 py-1 rounded-lg bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-200 text-xs font-bold">${countFree} Verfügbar</span>
+        <span class="px-2.5 py-1 rounded-lg bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-200 text-xs font-bold">${countMaybe} Eing.</span>
+        <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold text-white shadow-sm" style="background-color: ${emp ? emp.color : '#2563eb'}">${formatHours(totalHours)} Std. gesamt</span>
+      `;
+    }
+
+    // ==========================================
+    // ANSICHT 3: MATRIX (TABELLE) RENDERN
+    // ==========================================
+    function renderMatrix() {
+      const table = document.getElementById('adminMatrix');
+      const daysInMonth = getDaysInMonth(viewYear, viewMonth);
+
+      const empHours = {};
+      appData.employees.forEach(e => { empHours[e.id] = 0; });
+
+      let html = '<thead><tr class="border-b border-slate-200 dark:border-slate-700">';
+      html += '<th class="sticky left-0 top-0 z-20 bg-slate-50 dark:bg-slate-800 text-left px-3 py-3 font-extrabold text-slate-700 dark:text-slate-200 border-r border-slate-200 dark:border-slate-700 min-w-[78px]">Tag</th>';
+
+      appData.employees.forEach(emp => {
+        html += `<th class="sticky top-0 z-10 px-2.5 py-2.5 text-center font-extrabold text-white border-r border-white/20 min-w-[110px]" style="background-color: ${emp.color}">
+          <div class="truncate max-w-[120px] mx-auto">${emp.name}</div>
+        </th>`;
+      });
+      html += '</tr></thead><tbody>';
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dt = new Date(viewYear, viewMonth, d);
+        const wd = dt.getDay();
+        const isWeekend = wd === 0 || wd === 6;
+        const dateKey = formatDateKey(viewYear, viewMonth, d);
+
+        html += `<tr class="border-b border-slate-100 dark:border-slate-800 ${isWeekend ? 'bg-slate-50/70 dark:bg-slate-800/30' : ''}">`;
+        html += `<td class="sticky left-0 z-10 ${isWeekend ? 'bg-slate-100 dark:bg-slate-800 text-blue-600 dark:text-blue-400' : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300'} px-3 py-2 font-bold border-r border-slate-200 dark:border-slate-700 whitespace-nowrap">
+          ${String(d).padStart(2, '0')}. <span class="text-[11px] font-semibold opacity-75">${WEEKDAY_SHORT[wd]}</span>
+        </td>`;
+
+        appData.employees.forEach(emp => {
+          const entry = getEntry(emp.id, dateKey);
+          const meta = STATE_META[entry.status];
+          const showTime = entry.status === 'free' || entry.status === 'maybe';
+          const range = showTime ? formatTimeRange(entry.start, entry.end, false) : '';
+
+          if (showTime) empHours[emp.id] += calcHours(entry.start, entry.end);
+
+          html += `<td class="p-1 border-r border-slate-100 dark:border-slate-800/70 text-center">
+            <button type="button" data-emp="${emp.id}" data-date="${dateKey}"
+              class="matrix-cell relative w-full min-h-[34px] px-1.5 py-1 rounded-lg font-bold text-[11px] leading-tight transition active:scale-95 ${meta.matrixClass}">
+              ${entry.status === 'unknown' ? '–' : (range || meta.label)}
+              ${entry.note ? '<span class="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-slate-900 dark:bg-white"></span>' : ''}
+            </button>
+          </td>`;
+        });
+        html += '</tr>';
+      }
+
+      html += '</tbody><tfoot><tr class="bg-slate-100 dark:bg-slate-800 border-t-2 border-slate-300 dark:border-slate-600">';
+      html += '<td class="sticky left-0 z-10 bg-slate-100 dark:bg-slate-800 px-3 py-3 font-extrabold border-r border-slate-200 dark:border-slate-700">Σ Std.</td>';
+      appData.employees.forEach(emp => {
+        html += `<td class="px-2 py-3 text-center font-extrabold border-r border-slate-200/70 dark:border-slate-700/70" style="color: ${emp.color}">${formatHours(empHours[emp.id])} Std.</td>`;
+      });
+      html += '</tr></tfoot>';
+
+      table.innerHTML = html;
+
+      table.querySelectorAll('.matrix-cell').forEach(btn => {
+        btn.addEventListener('click', () => openDayModal(btn.dataset.emp, btn.dataset.date));
+      });
+    }
+
+    // ==========================================
+    // BEARBEITUNGS-MODAL (BOTTOM-SHEET)
+    // ==========================================
+    function openDayModal(empId, dateKey) {
+      modalEmpId = empId;
+      modalDateKey = dateKey;
+      const emp = appData.employees.find(e => e.id === empId);
+      const entry = getEntry(empId, dateKey);
+
+      document.getElementById('modalDateTitle').textContent = formatDisplayDate(dateKey);
+      document.getElementById('modalEmployeeName').textContent = emp ? emp.name : '';
+      document.getElementById('modalEmpDot').style.backgroundColor = emp ? emp.color : '#2563eb';
+
+      modalSelectedStatus = entry.status === 'unknown' ? 'free' : entry.status;
+      document.getElementById('modalStartTime').value = entry.start || '08:00';
+      document.getElementById('modalEndTime').value = entry.end || '17:00';
+      document.getElementById('modalNoteInput').value = entry.note || '';
+
+      updateModalUI();
+      document.getElementById('dayModal').classList.remove('hidden');
+    }
+
+    function closeDayModal() {
+      document.getElementById('dayModal').classList.add('hidden');
+    }
+
+    function updateModalUI() {
+      document.querySelectorAll('.status-opt-btn').forEach(btn => {
+        const s = btn.dataset.status;
+        const active = s === modalSelectedStatus;
+        btn.className = 'status-opt-btn py-2.5 px-2 rounded-xl text-xs font-bold border-2 transition active:scale-95';
+        if (active) {
+          if (s === 'free') btn.classList.add('bg-emerald-500', 'border-emerald-600', 'text-white');
+          else if (s === 'maybe') btn.classList.add('bg-amber-400', 'border-amber-500', 'text-amber-950');
+          else if (s === 'busy') btn.classList.add('bg-rose-500', 'border-rose-600', 'text-white');
+          else btn.classList.add('bg-slate-600', 'border-slate-700', 'text-white');
+        } else {
+          btn.classList.add('bg-slate-50', 'dark:bg-slate-800', 'border-slate-200', 'dark:border-slate-700', 'text-slate-600', 'dark:text-slate-300');
+        }
+      });
+
+      const showTime = modalSelectedStatus === 'free' || modalSelectedStatus === 'maybe';
+      document.getElementById('modalTimeSection').classList.toggle('hidden', !showTime);
+      updateModalDuration();
+    }
+
+    function updateModalDuration() {
+      const hrs = calcHours(
+        document.getElementById('modalStartTime').value,
+        document.getElementById('modalEndTime').value
+      );
+      document.getElementById('modalDurationBadge').textContent = `${formatHours(hrs)} Std.`;
+    }
+
+    function getModalEntry() {
+      return {
+        status: modalSelectedStatus,
+        start: document.getElementById('modalStartTime').value,
+        end: document.getElementById('modalEndTime').value,
+        note: document.getElementById('modalNoteInput').value
+      };
+    }
+
+    // ==========================================
+    // TEAM- & FARBVERWALTUNG
+    // ==========================================
+    function renderEmployeeControls() {
+      const select = document.getElementById('employeeSelect');
+      select.innerHTML = '';
+
+      if (!appData.employees.some(e => e.id === appData.selectedEmployeeId)) {
+        appData.selectedEmployeeId = appData.employees[0]?.id || '';
+      }
+
+      appData.employees.forEach(emp => {
+        const opt = document.createElement('option');
+        opt.value = emp.id;
+        opt.textContent = emp.name;
+        if (emp.id === appData.selectedEmployeeId) opt.selected = true;
+        select.appendChild(opt);
+      });
+
+      // Farbauswahl für neuen Mitarbeiter
+      const picker = document.getElementById('newEmpColorPicker');
+      picker.innerHTML = COLOR_PALETTE.map(c => `
+        <button type="button" data-hex="${c.hex}" title="${c.name}"
+          class="new-color-dot w-7 h-7 rounded-full transition active:scale-90 ${newEmpSelectedColor === c.hex ? 'ring-2 ring-offset-2 ring-slate-900 dark:ring-white dark:ring-offset-slate-900 scale-110' : ''}"
+          style="background-color: ${c.hex}"></button>
+      `).join('');
+
+      picker.querySelectorAll('.new-color-dot').forEach(dot => {
+        dot.addEventListener('click', () => {
+          newEmpSelectedColor = dot.dataset.hex;
+          renderEmployeeControls();
+        });
+      });
+
+      // Bestehende Mitarbeiter mit individuellem Farbwähler
+      const list = document.getElementById('employeeList');
+      list.innerHTML = '';
+      appData.employees.forEach(emp => {
+        const li = document.createElement('li');
+        li.className = 'p-3 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 space-y-2.5';
+
+        const topRow = document.createElement('div');
+        topRow.className = 'flex items-center justify-between gap-2';
+
+        const nameWrap = document.createElement('div');
+        nameWrap.className = 'flex items-center gap-2.5 min-w-0';
+        nameWrap.innerHTML = `
+          <span class="w-4 h-4 rounded-full shrink-0" style="background-color: ${emp.color}"></span>
+          <span class="text-sm font-bold truncate">${emp.name}</span>
+        `;
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'p-1.5 rounded-lg text-rose-600 hover:bg-rose-100 dark:text-rose-400 dark:hover:bg-rose-900/40 transition';
+        delBtn.title = 'Mitarbeiter entfernen';
+        delBtn.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6M9 7V4a1 1 0 011-1h4a1 1 0 011 1v3m-9 0h10"/></svg>';
+        delBtn.addEventListener('click', () => {
+          if (appData.employees.length <= 1) {
+            showToast('Mindestens ein Mitarbeiter muss bleiben.');
+            return;
+          }
+          appData.employees = appData.employees.filter(e => e.id !== emp.id);
+          delete appData.entries[emp.id];
+          if (appData.selectedEmployeeId === emp.id) {
+            appData.selectedEmployeeId = appData.employees[0].id;
+          }
+          saveState();
+          renderAll();
+          showToast(`${emp.name} entfernt`);
+        });
+
+        topRow.appendChild(nameWrap);
+        topRow.appendChild(delBtn);
+
+        const paletteRow = document.createElement('div');
+        paletteRow.className = 'flex items-center gap-1.5 flex-wrap';
+        COLOR_PALETTE.forEach(c => {
+          const swatch = document.createElement('button');
+          swatch.type = 'button';
+          swatch.title = c.name;
+          swatch.style.backgroundColor = c.hex;
+          swatch.className = `w-6 h-6 rounded-full transition active:scale-90 ${emp.color === c.hex ? 'ring-2 ring-offset-2 ring-slate-900 dark:ring-white dark:ring-offset-slate-800 scale-105' : 'opacity-80 hover:opacity-100'}`;
+          swatch.addEventListener('click', () => {
+            emp.color = c.hex;
+            saveState();
+            renderAll();
+          });
+          paletteRow.appendChild(swatch);
+        });
+
+        li.appendChild(topRow);
+        li.appendChild(paletteRow);
+        list.appendChild(li);
+      });
+    }
+
+    // ==========================================
+    // EXPORT: TEXT & CSV
+    // ==========================================
+    function copyTextSummary() {
+      const daysInMonth = getDaysInMonth(viewYear, viewMonth);
+      let lines = [`Verfügbarkeiten ${MONTH_NAMES[viewMonth]} ${viewYear}`, ''];
+
+      appData.employees.forEach(emp => {
+        let empLines = [];
+        let totalH = 0;
+        for (let d = 1; d <= daysInMonth; d++) {
+          const dateKey = formatDateKey(viewYear, viewMonth, d);
+          const entry = getEntry(emp.id, dateKey);
+          if (entry.status === 'unknown') continue;
+          const showTime = entry.status === 'free' || entry.status === 'maybe';
+          const range = showTime ? formatTimeRange(entry.start, entry.end, false) : '';
+          if (showTime) totalH += calcHours(entry.start, entry.end);
+          const parts = [
+            `${String(d).padStart(2, '0')}.${String(viewMonth + 1).padStart(2, '0')}.`,
+            STATE_META[entry.status].label,
+            range,
+            entry.note ? `(${entry.note})` : ''
+          ].filter(Boolean);
+          empLines.push(`  - ${parts.join(' ')}`);
+        }
+        lines.push(`${emp.name} (${formatHours(totalH)} Std.):`);
+        lines.push(empLines.length ? empLines.join('\n') : '  - keine Einträge');
+        lines.push('');
+      });
+
+      const ta = document.createElement('textarea');
+      ta.value = lines.join('\n').trim();
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Text kopiert!');
+      } catch (e) {
+        showToast('Kopieren fehlgeschlagen.');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function downloadCsv() {
+      const daysInMonth = getDaysInMonth(viewYear, viewMonth);
+      const rows = ['Datum;Mitarbeiter;Status;Von;Bis;Stunden;Notiz'];
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dateKey = formatDateKey(viewYear, viewMonth, d);
+        const dateStr = `${String(d).padStart(2, '0')}.${String(viewMonth + 1).padStart(2, '0')}.${viewYear}`;
+        appData.employees.forEach(emp => {
+          const entry = getEntry(emp.id, dateKey);
+          if (entry.status === 'unknown' && !entry.note) return;
+          const hrs = (entry.status === 'free' || entry.status === 'maybe')
+            ? formatHours(calcHours(entry.start, entry.end))
+            : '0,0';
+          rows.push([
+            dateStr,
+            `"${emp.name.replace(/"/g, '""')}"`,
+            STATE_META[entry.status].label,
+            entry.start || '',
+            entry.end || '',
+            hrs,
+            `"${(entry.note || '').replace(/"/g, '""')}"`
+          ].join(';'));
+        });
+      }
+
+      const blob = new Blob(['\uFEFF' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Verfuegbarkeit_${MONTH_NAMES[viewMonth]}_${viewYear}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('CSV heruntergeladen!');
+    }
+
+    function renderAll() {
+      document.getElementById('currentMonthLabel').textContent = `${MONTH_NAMES[viewMonth]} ${viewYear}`;
+      renderEmployeeControls();
+      if (currentTab === 'overview') renderOverview();
+      else if (currentTab === 'employee') renderEmployeeView();
+      else if (currentTab === 'matrix') renderMatrix();
+
+      if (!document.getElementById('overviewDayModal').classList.contains('hidden') && openOverviewDateKey) {
+        openOverviewDayModal(openOverviewDateKey);
+      }
+    }
+
+    // Event-Listener
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => setTab(btn.dataset.tab));
+    });
+
+    document.getElementById('prevMonthBtn').addEventListener('click', () => {
+      viewMonth--;
+      if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+      renderAll();
+    });
+
+    document.getElementById('nextMonthBtn').addEventListener('click', () => {
+      viewMonth++;
+      if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+      renderAll();
+    });
+
+    document.getElementById('todayBtn').addEventListener('click', () => {
+      viewYear = now.getFullYear();
+      viewMonth = now.getMonth();
+      renderAll();
+    });
+
+    document.getElementById('employeeSelect').addEventListener('change', (e) => {
+      appData.selectedEmployeeId = e.target.value;
+      saveState();
+      renderEmployeeView();
+    });
+
+    // Overview Modal schließen
+    document.getElementById('closeOverviewDayModalBtn').addEventListener('click', () => {
+      document.getElementById('overviewDayModal').classList.add('hidden');
+      openOverviewDateKey = null;
+    });
+    document.getElementById('overviewDayModal').addEventListener('click', (e) => {
+      if (e.target.id === 'overviewDayModal') {
+        e.currentTarget.classList.add('hidden');
+        openOverviewDateKey = null;
+      }
+    });
+
+    // Day Modal
+    document.getElementById('closeDayModalBtn').addEventListener('click', closeDayModal);
+    document.getElementById('dayModal').addEventListener('click', (e) => {
+      if (e.target.id === 'dayModal') closeDayModal();
+    });
+
+    document.querySelectorAll('.status-opt-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        modalSelectedStatus = btn.dataset.status;
+        updateModalUI();
+      });
+    });
+
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.getElementById('modalStartTime').value = btn.dataset.start;
+        document.getElementById('modalEndTime').value = btn.dataset.end;
+        updateModalDuration();
+      });
+    });
+
+    document.getElementById('modalStartTime').addEventListener('input', updateModalDuration);
+    document.getElementById('modalEndTime').addEventListener('input', updateModalDuration);
+
+    document.getElementById('saveDayEntryBtn').addEventListener('click', () => {
+      setEntry(modalEmpId, modalDateKey, getModalEntry());
+      closeDayModal();
+      renderAll();
+      showToast('Gespeichert!');
+    });
+
+    document.getElementById('deleteDayEntryBtn').addEventListener('click', () => {
+      setEntry(modalEmpId, modalDateKey, { status: 'unknown', start: '', end: '', note: '' });
+      closeDayModal();
+      renderAll();
+      showToast('Eintrag geleert');
+    });
+
+    document.getElementById('copyNextDayBtn').addEventListener('click', () => {
+      const entry = getModalEntry();
+      setEntry(modalEmpId, modalDateKey, entry);
+      const [y, m, d] = modalDateKey.split('-').map(Number);
+      const nextDate = new Date(y, m - 1, d + 1);
+      const nextKey = formatDateKey(nextDate.getFullYear(), nextDate.getMonth(), nextDate.getDate());
+      setEntry(modalEmpId, nextKey, entry);
+      closeDayModal();
+      renderAll();
+      showToast(`Auf ${formatDisplayDate(nextKey)} kopiert!`);
+    });
+
+    document.getElementById('copyWeekdayBtn').addEventListener('click', () => {
+      const entry = getModalEntry();
+      const [y, m, d] = modalDateKey.split('-').map(Number);
+      const targetWd = new Date(y, m - 1, d).getDay();
+      const daysInMonth = getDaysInMonth(y, m - 1);
+      let count = 0;
+      for (let day = 1; day <= daysInMonth; day++) {
+        if (new Date(y, m - 1, day).getDay() === targetWd) {
+          setEntry(modalEmpId, formatDateKey(y, m - 1, day), entry);
+          count++;
+        }
+      }
+      closeDayModal();
+      renderAll();
+      showToast(`Für alle ${count} ${WEEKDAY_SHORT[targetWd]}-Tage übernommen!`);
+    });
+
+    // Team Modal
+    const teamModal = document.getElementById('teamModal');
+    const openTeam = () => {
+      newEmpSelectedColor = getNextFreeColor();
+      renderEmployeeControls();
+      teamModal.classList.remove('hidden');
+      setTimeout(() => document.getElementById('newEmployeeInput').focus(), 100);
+    };
+    const closeTeam = () => teamModal.classList.add('hidden');
+
+    document.getElementById('openTeamBtn').addEventListener('click', openTeam);
+    document.getElementById('quickAddEmpBtn').addEventListener('click', openTeam);
+    document.getElementById('closeTeamBtn').addEventListener('click', closeTeam);
+    teamModal.addEventListener('click', (e) => {
+      if (e.target.id === 'teamModal') closeTeam();
+    });
+
+    document.getElementById('addEmployeeForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = document.getElementById('newEmployeeInput');
+      const name = input.value.trim();
+      if (!name) return;
+      const newId = 'emp_' + Date.now();
+      appData.employees.push({ id: newId, name, color: newEmpSelectedColor });
+      appData.selectedEmployeeId = newId;
+      newEmpSelectedColor = getNextFreeColor();
+      input.value = '';
+      saveState();
+      renderAll();
+      showToast(`${name} hinzugefügt!`);
+    });
+
+    // Theme & Export
+    document.getElementById('themeToggleBtn').addEventListener('click', () => {
+      appData.darkMode = !appData.darkMode;
+      saveState();
+      applyTheme();
+    });
+    document.getElementById('copySummaryBtn').addEventListener('click', copyTextSummary);
+    document.getElementById('exportCsvBtn').addEventListener('click', downloadCsv);
+
+    // Initialisieren
+    applyTheme();
+    setTab('overview');
+  </script>
+</body>
+</html>
